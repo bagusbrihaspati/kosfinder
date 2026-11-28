@@ -306,24 +306,24 @@ Dokumen ini berisi rincian seluruh tugas (*backlog*) pengembangan aplikasi **Kos
 
 | Task ID | Slice | Judul Task | Status | Commit Terkait |
 | :--- | :--- | :--- | :--- | :--- |
-| **T01** | Slice 1 | Konfigurasi Dependensi, Lingkungan, dan Tema | Belum Dikerjakan | - |
-| **T02** | Slice 1 | Model Entitas Kos dan Serialisasi JSON | Belum Dikerjakan | - |
-| **T03** | Slice 1 | Abstraksi Repository dan Klien Supabase | Belum Dikerjakan | - |
-| **T04** | Slice 1 | Halaman About Pengembang (NIM & Nama) | Belum Dikerjakan | - |
-| **T05** | Slice 1 | Kerangka Navigasi dan Pengujian Koneksi Awal | Belum Dikerjakan | - |
-| **T06** | Slice 2 | Komponen UI Kartu Kos (KosCard) & Format Rupiah | Belum Dikerjakan | - |
-| **T07** | Slice 2 | State Management Katalog Kos Publik (Load-All) | Belum Dikerjakan | - |
-| **T08** | Slice 2 | Kolom Pencarian Teks Bebas (Nama, Area, Alamat) | Belum Dikerjakan | - |
+| **T01** | Slice 1 | Konfigurasi Dependensi, Lingkungan, dan Tema | Selesai | feat(T01): inisialisasi dependensi, app config, dan app theme |
+| **T02** | Slice 1 | Model Entitas Kos dan Serialisasi JSON | Selesai | feat(T02): implementasi model entitas kos dan serialisasi json |
+| **T03** | Slice 1 | Abstraksi Repository dan Klien Supabase | Selesai | feat(T03): implementasi kos repository dan klien supabase |
+| **T04** | Slice 1 | Halaman About Pengembang (NIM & Nama) | Selesai | feat(T04): implementasi about screen pengembang |
+| **T05** | Slice 1 | Kerangka Navigasi dan Pengujian Koneksi Awal | Selesai | feat(T05): kerangka navigasi utama dan koneksi database |
+| **T06** | Slice 2 | Komponen UI Kartu Kos (KosCard) & Format Rupiah | Selesai | feat(T06): buat komponen ui kos card dan format rupiah |
+| **T07** | Slice 2 | State Management Katalog Kos Publik (Load-All) | Selesai | feat(T07): state management kos list provider load all |
+| **T08** | Slice 2 | Kolom Pencarian Teks Bebas (Nama, Area, Alamat) | Selesai | feat(T08): fitur pencarian teks bebas nama, area, alamat |
 | **T09** | Slice 3 | Logika Penyaringan Filter pada State Provider | Selesai | feat(T09): implementasi FilterCriteria dan logika filter pada KosListProvider |
 | **T10** | Slice 3 | Komponen UI Lembar Penyaringan (FilterModal) | Selesai | feat(T10): buat FilterModal dan tombol filter dengan badge pada KosListScreen |
 | **T11** | Slice 3 | Layar Detail Kos (KosDetailScreen) & Kontak Copyable | Selesai | feat(T11): buat KosDetailScreen dan FacilityItemWidget dengan kontak selectable |
 | **T12** | Slice 3 | Integrasi Navigasi Detail Kos dan Penanganan Kosong | Selesai | feat(T12): hubungkan navigasi KosCard ke KosDetailScreen dan penanganan empty filter |
-| **T13** | Slice 4 | AuthRepository dan AuthProvider (Supabase Auth) | Belum Dikerjakan | - |
-| **T14** | Slice 4 | Layar Autentikasi Pemilik (AuthScreen: Login & Register) | Belum Dikerjakan | - |
-| **T15** | Slice 4 | Provider Kos Milik Pemilik (OwnerKosProvider) | Belum Dikerjakan | - |
-| **T16** | Slice 4 | Layar Kelola Kos Pemilik (OwnerKosListScreen) | Belum Dikerjakan | - |
-| **T17** | Slice 5 | Validator Input Form Properti Kos | Belum Dikerjakan | - |
-| **T18** | Slice 5 | Formulir Tambah Kos (KosFormScreen - Create) | Belum Dikerjakan | - |
-| **T19** | Slice 5 | Formulir Ubah Kos (KosFormScreen - Edit) | Belum Dikerjakan | - |
-| **T20** | Slice 5 | Aksi Hapus Kos Permanen dengan Konfirmasi | Belum Dikerjakan | - |
-| **T21** | Slice 5 | Pengujian Otomatis Kebijakan RLS Supabase | Belum Dikerjakan | - |
+| **T13** | Slice 4 | AuthRepository dan AuthProvider (Supabase Auth) | Selesai | feat(T13): implementasi auth repository dan auth provider supabase |
+| **T14** | Slice 4 | Layar Autentikasi Pemilik (AuthScreen: Login & Register) | Selesai | feat(T14): buat layar auth screen login dan register |
+| **T15** | Slice 4 | Provider Kos Milik Pemilik (OwnerKosProvider) | Selesai | feat(T15): implementasi owner kos provider untuk kos milik sendiri |
+| **T16** | Slice 4 | Layar Kelola Kos Pemilik (OwnerKosListScreen) | Selesai | feat(T16): buat layar kelola kos pemilik owner kos list screen |
+| **T17** | Slice 5 | Validator Input Form Properti Kos & Mutasi CRUD | Selesai | feat(T17): validator input form dan perluasan mutasi crud repository & provider |
+| **T18** | Slice 5 | Formulir Tambah Kos (KosFormScreen - Create) | Selesai | feat(T18): formulir tambah kos KosFormScreen mode create beserta widget test |
+| **T19** | Slice 5 | Formulir Ubah Kos (KosFormScreen - Edit) | Selesai | feat(T19): formulir ubah kos KosFormScreen mode edit dan integrasi FAB |
+| **T20** | Slice 5 | Aksi Hapus Kos Permanen dengan Konfirmasi | Selesai | feat(T20): aksi hapus kos permanen dengan dialog konfirmasi pada OwnerKosListScreen |
+| **T21** | Slice 5 | Pengujian Otomatis Kebijakan RLS Supabase | Selesai | test(T21): suite pengujian keamanan Row Level Security (RLS) dan isolasi kepemilikan |

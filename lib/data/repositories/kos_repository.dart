@@ -97,4 +97,109 @@ class KosRepository {
 
   /// Alias untuk [getKosByOwnerId] untuk keselarasan dengan dokumen spesifikasi.
   Future<List<Kos>> getKosByOwner(String ownerId) => getKosByOwnerId(ownerId);
+
+  /// Menambahkan kos baru ke database Supabase (T17 & T18 / US05).
+  ///
+  /// Mengembalikan objek [Kos] baru yang tersimpan beserta ID dari Supabase.
+  /// Melempar [KosRepositoryException] jika terjadi masalah jaringan atau kegagalan query.
+  Future<Kos> createKos(Kos kos) async {
+    try {
+      final payload = kos.toJson();
+      if (kos.id.isEmpty) {
+        payload.remove('id');
+      }
+      payload.remove('created_at');
+      payload.remove('updated_at');
+
+      final response = await _supabase
+          .from('kos')
+          .insert(payload)
+          .select()
+          .single();
+
+      return Kos.fromJson(Map<String, dynamic>.from(response));
+    } on SocketException catch (e) {
+      throw KosRepositoryException(
+        'Gagal menyimpan data karena masalah jaringan.',
+        e,
+      );
+    } on PostgrestException catch (e) {
+      throw KosRepositoryException(
+        'Gagal menambahkan kos: ${e.message}',
+        e,
+      );
+    } on KosRepositoryException {
+      rethrow;
+    } catch (e) {
+      throw KosRepositoryException(
+        'Gagal menyimpan data karena masalah jaringan.',
+        e,
+      );
+    }
+  }
+
+  /// Memperbarui data kos yang sudah ada pada database Supabase (T17 & T19 / US06).
+  ///
+  /// Mengembalikan objek [Kos] hasil pembaruan.
+  /// Melempar [KosRepositoryException] jika terjadi masalah jaringan atau penolakan query/RLS.
+  Future<Kos> updateKos(Kos kos) async {
+    try {
+      final payload = kos.toJson();
+      payload.remove('id');
+      payload.remove('created_at');
+      payload.remove('updated_at');
+
+      final response = await _supabase
+          .from('kos')
+          .update(payload)
+          .eq('id', kos.id)
+          .select()
+          .single();
+
+      return Kos.fromJson(Map<String, dynamic>.from(response));
+    } on SocketException catch (e) {
+      throw KosRepositoryException(
+        'Gagal memperbarui data karena masalah jaringan.',
+        e,
+      );
+    } on PostgrestException catch (e) {
+      throw KosRepositoryException(
+        'Gagal memperbarui data kos: ${e.message}',
+        e,
+      );
+    } on KosRepositoryException {
+      rethrow;
+    } catch (e) {
+      throw KosRepositoryException(
+        'Gagal memperbarui data karena masalah jaringan.',
+        e,
+      );
+    }
+  }
+
+  /// Menghapus data kos secara permanen (*hard delete*) dari database Supabase (T17 & T20 / US07).
+  ///
+  /// Melempar [KosRepositoryException] jika terjadi masalah jaringan atau kegagalan query.
+  Future<void> deleteKos(String id) async {
+    try {
+      await _supabase.from('kos').delete().eq('id', id);
+    } on SocketException catch (e) {
+      throw KosRepositoryException(
+        'Gagal menghapus data karena masalah jaringan.',
+        e,
+      );
+    } on PostgrestException catch (e) {
+      throw KosRepositoryException(
+        'Gagal menghapus data kos: ${e.message}',
+        e,
+      );
+    } on KosRepositoryException {
+      rethrow;
+    } catch (e) {
+      throw KosRepositoryException(
+        'Gagal menghapus data karena masalah jaringan.',
+        e,
+      );
+    }
+  }
 }

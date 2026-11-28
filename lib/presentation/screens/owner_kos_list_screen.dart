@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/models/kos_model.dart';
 import '../../data/repositories/kos_repository.dart';
 import '../providers/auth_provider.dart';
 import '../providers/owner_kos_provider.dart';
 import '../widgets/kos_card.dart';
 import 'kos_detail_screen.dart';
+import 'kos_form_screen.dart';
 
-/// Layar Daftar Kos Milik Pemilik (T16).
+/// Layar Daftar Kos Milik Pemilik (T16, T19, T20).
 ///
 /// Menampilkan hanya kos milik pemilik yang sedang login, state kosong jika
-/// belum punya properti terdaftar, tombol logout di AppBar, serta tombol aksi
-/// tambah kos (FAB).
+/// belum punya properti terdaftar, tombol logout di AppBar, tombol FAB tambah kos,
+/// aksi edit menuju [KosFormScreen], serta aksi hapus permanen dengan konfirmasi [AlertDialog].
 class OwnerKosListScreen extends StatelessWidget {
   final OwnerKosProvider? ownerKosProvider;
   final AuthProvider? authProvider;
@@ -31,6 +33,7 @@ class OwnerKosListScreen extends StatelessWidget {
         value: ownerKosProvider!,
         child: _OwnerKosListView(
           authProvider: authProvider,
+          kosRepository: kosRepository,
         ),
       );
     }
@@ -39,6 +42,7 @@ class OwnerKosListScreen extends StatelessWidget {
       Provider.of<OwnerKosProvider>(context, listen: false);
       return _OwnerKosListView(
         authProvider: authProvider,
+        kosRepository: kosRepository,
       );
     } catch (_) {
       // OwnerKosProvider belum tersedia di context induk
@@ -58,6 +62,7 @@ class OwnerKosListScreen extends StatelessWidget {
       },
       child: _OwnerKosListView(
         authProvider: authProvider,
+        kosRepository: kosRepository,
       ),
     );
   }
@@ -65,8 +70,12 @@ class OwnerKosListScreen extends StatelessWidget {
 
 class _OwnerKosListView extends StatefulWidget {
   final AuthProvider? authProvider;
+  final KosRepository? kosRepository;
 
-  const _OwnerKosListView({this.authProvider});
+  const _OwnerKosListView({
+    this.authProvider,
+    this.kosRepository,
+  });
 
   @override
   State<_OwnerKosListView> createState() => _OwnerKosListViewState();
@@ -116,6 +125,83 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
     Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
   }
 
+  void _navigateToCreate(OwnerKosProvider provider, String userId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => KosFormScreen(
+          ownerKosProvider: provider,
+          kosRepository: widget.kosRepository,
+          ownerId: userId,
+        ),
+      ),
+    );
+  }
+
+  void _navigateToEdit(Kos kos, OwnerKosProvider provider, String userId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => KosFormScreen(
+          kos: kos,
+          ownerKosProvider: provider,
+          kosRepository: widget.kosRepository,
+          ownerId: userId,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(Kos kos, OwnerKosProvider provider) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('delete_confirmation_dialog'),
+        title: const Text('Konfirmasi Hapus'),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus kos "${kos.name}" secara permanen? Data yang dihapus tidak dapat dipulihkan.',
+        ),
+        actions: [
+          TextButton(
+            key: const Key('cancel_delete_button'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            key: const Key('confirm_delete_button'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final success = await provider.deleteKos(kos.id);
+      if (!mounted) return;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Kos "${kos.name}" berhasil dihapus.'),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              provider.errorMessage ?? 'Gagal menghapus kos karena masalah jaringan.',
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -144,14 +230,7 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add_kos_fab'),
-        onPressed: () {
-          // Navigasi ke form tambah kos pada Slice 5
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Fitur tambah kos segera hadir pada pembaruan berikutnya.'),
-            ),
-          );
-        },
+        onPressed: () => _navigateToCreate(provider, userId),
         icon: const Icon(Icons.add),
         label: const Text('Tambah Kos'),
       ),
@@ -259,17 +338,50 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final kos = provider.kosList[index];
-        return KosCard(
-          key: Key('owner_kos_card_${kos.id}'),
-          kos: kos,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => KosDetailScreen(kos: kos),
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              KosCard(
+                key: Key('owner_kos_card_${kos.id}'),
+                kos: kos,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => KosDetailScreen(kos: kos),
+                    ),
+                  );
+                },
               ),
-            );
-          },
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      key: Key('edit_kos_button_${kos.id}'),
+                      onPressed: () => _navigateToEdit(kos, provider, userId),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Ubah'),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      key: Key('delete_kos_button_${kos.id}'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                      ),
+                      onPressed: () => _confirmDelete(kos, provider),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Hapus'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
