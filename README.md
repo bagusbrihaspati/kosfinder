@@ -9,7 +9,7 @@
 
 - **Nama**: I Ketut Bagus Brihaspati
 - **NIM**: 2415051090
-- **Aplikasi**: KosFinder v1.0
+- **Versi Rilis**: v0.1.0 (Versi 1)
 
 ---
 
@@ -32,6 +32,24 @@
    - **Tambah Kos Baru**: Formulir terstruktur dengan validasi ketat untuk mendaftarkan kos baru.
    - **Ubah Data Kos**: Pembaruan informasi properti, fasilitas, dan jumlah ketersediaan kamar secara *real-time*.
    - **Hapus Kos Permanen (*Hard Delete*)**: Menghapus data kos dari katalog dengan dialog konfirmasi keamanan.
+
+---
+
+## ⚠️ Batasan Versi 1 (v0.1.0)
+
+Berdasarkan *Product Requirements Document* ([PRD](docs/PRD.md)), rilis versi 0.1.0 difokuskan pada fungsionalitas inti (*core features*) pencarian dan pengelolaan properti kos. Berikut adalah batasan-batasan (*out-of-scope*) yang berlaku pada versi ini:
+
+1. **Tanpa Pembayaran Online (*Payment Gateway*)**: Aplikasi tidak memproses transaksi pembayaran sewa secara digital. Kesepakatan dan transaksi keuangan dilakukan secara langsung antara pencari dan pemilik kos.
+2. **Tanpa Fitur Chat In-App**: Tidak tersedia fitur obrolan pesan instan langsung di dalam aplikasi.
+3. **Tanpa Integrasi Direct Action / Deep Link Otomatis**: Nomor kontak pemilik kos disajikan dalam bentuk teks yang dapat disalin (*selectable/copyable text*), bukan tombol panggilan telepon langsung atau tautan otomatis ke aplikasi pihak ketiga (seperti WhatsApp).
+4. **Tanpa Ulasan (*Review*) dan Penilaian (*Rating*)**: Belum menyediakan fitur pemberian bintang/penilaian dan komentar ulasan kos dari pengguna.
+5. **Tanpa Rekomendasi Berbasis AI**: Hasil katalog dan pencarian murni mengandalkan filter parameter dan kata kunci teks langsung dari basis data.
+6. **Tanpa Verifikasi Identitas (KTP)**: Belum tersedia verifikasi dokumen legalitas atau identitas KTP bagi akun pemilik kos.
+7. **Belum Mendukung Unggah Foto Kos**: Tampilan visual kos menggunakan representasi ikon bawaan dan placeholder grafis aplikasi, tanpa pengunggahan berkas gambar atau tautan URL media eksternal.
+8. **Tanpa Peta Interaktif (Google Maps)**: Lokasi kos ditampilkan berbasis teks nama area dan alamat lengkap tanpa integrasi peta interaktif.
+9. **Penghapusan Bersifat Permanen (*Hard Delete*)**: Belum ada fitur penyimpanan arsip (*draft*) atau pengarsipan sementara (*soft delete*). Penghapusan kos oleh pemilik langsung menghapus data dari basis data dengan konfirmasi keamanan.
+10. **Tanpa Fitur Reset Password Mandiri**: Belum menyediakan alur pemulihan kata sandi (*forgot password*) otomatis via email.
+11. **Mekanisme Katalog Load-All**: Seluruh data kos publik dimuat sekaligus (*load-all*). Mekanisme paginasi (*pagination*) atau *infinite scroll* belum diterapkan pada rilis v0.1.0.
 
 ---
 
