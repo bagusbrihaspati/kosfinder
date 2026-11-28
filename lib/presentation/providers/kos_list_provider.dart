@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/config/app_config.dart';
 import '../../data/models/kos_model.dart';
 import '../../data/repositories/kos_repository.dart';
+import '../../domain/entities/filter_criteria.dart';
 
 /// Status siklus state katalog kos publik pada [KosListProvider].
 enum KosListStatus {
@@ -41,6 +42,7 @@ class KosListProvider extends ChangeNotifier {
   List<Kos> _kosList = [];
   String? _errorMessage;
   String _searchQuery = '';
+  FilterCriteria _filterCriteria = const FilterCriteria();
 
   /// Status state katalog saat ini.
   KosListStatus get status => _status;
@@ -51,29 +53,42 @@ class KosListProvider extends ChangeNotifier {
   /// True jika sedang ada kata kunci pencarian aktif.
   bool get isSearching => _searchQuery.trim().isNotEmpty;
 
-  /// Seluruh data kos asli yang dimuat dari database tanpa filter pencarian.
+  /// Kriteria filter multi-kriteria yang sedang aktif (T09).
+  FilterCriteria get filterCriteria => _filterCriteria;
+
+  /// Jumlah filter aktif saat ini (T09).
+  int get activeFiltersCount => _filterCriteria.activeFiltersCount;
+
+  /// True jika ada filter yang sedang aktif (T09).
+  bool get isFilterActive => _filterCriteria.isActive;
+
+  /// Seluruh data kos asli yang dimuat dari database tanpa filter pencarian maupun kriteria.
   List<Kos> get allKos => List.unmodifiable(_kosList);
 
-  /// Daftar kos yang ditampilkan setelah pencocokan teks bebas (T08).
+  /// Daftar kos yang ditampilkan setelah pencocokan teks bebas (T08) dan filter kriteria (T09).
   ///
-  /// Melakukan pencocokan case-insensitive terhadap [name], [area], dan [address].
+  /// Melakukan pencocokan case-insensitive terhadap [name], [area], dan [address],
+  /// serta menerapkan logika AND terhadap seluruh kriteria filter aktif.
   List<Kos> get kosList {
     final query = _searchQuery.trim().toLowerCase();
-    if (query.isEmpty) {
-      return List.unmodifiable(_kosList);
-    }
     return List.unmodifiable(
       _kosList.where((kos) {
-        final matchesName = kos.name.toLowerCase().contains(query);
-        final matchesArea = kos.area.toLowerCase().contains(query);
-        final matchesAddress = kos.address.toLowerCase().contains(query);
-        return matchesName || matchesArea || matchesAddress;
+        final matchesSearch = query.isEmpty ||
+            kos.name.toLowerCase().contains(query) ||
+            kos.area.toLowerCase().contains(query) ||
+            kos.address.toLowerCase().contains(query);
+        final matchesFilter = _filterCriteria.matches(kos);
+        return matchesSearch && matchesFilter;
       }),
     );
   }
 
-  /// True jika proses pencarian aktif namun tidak ada data yang cocok (T08 / US02-AC2).
-  bool get isSearchEmpty => isLoaded && isSearching && kosList.isEmpty;
+  /// True jika proses pencarian aktif tanpa filter namun tidak ada data yang cocok (T08 / US02-AC2).
+  bool get isSearchEmpty =>
+      isLoaded && isSearching && !isFilterActive && kosList.isEmpty;
+
+  /// True jika filter aktif dan tidak ada kos yang memenuhi seluruh kriteria (T09 / US03-AC2).
+  bool get isFilterEmpty => isLoaded && isFilterActive && kosList.isEmpty;
 
   /// Pesan kesalahan jika terjadi kegagalan pengambilan data.
   String? get errorMessage => _errorMessage;
@@ -158,6 +173,25 @@ class KosListProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Menerapkan kriteria penyaringan (filter) baru (T09).
+  void setFilterCriteria(FilterCriteria criteria) {
+    if (_filterCriteria != criteria) {
+      _filterCriteria = criteria;
+      notifyListeners();
+    }
+  }
+
+  /// Mengatur ulang seluruh kriteria penyaringan ke kondisi default (T09).
+  void resetFilter() {
+    if (_filterCriteria.isActive) {
+      _filterCriteria = const FilterCriteria();
+      notifyListeners();
+    }
+  }
+
+  /// Alias untuk [resetFilter] (T09).
+  void resetFilters() => resetFilter();
 
   /// Mencoba kembali pengambilan seluruh data kos publik.
   Future<void> retry() => fetchAllKos();

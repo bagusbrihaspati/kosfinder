@@ -314,10 +314,10 @@ Dokumen ini berisi rincian seluruh tugas (*backlog*) pengembangan aplikasi **Kos
 | **T06** | Slice 2 | Komponen UI Kartu Kos (KosCard) & Format Rupiah | Belum Dikerjakan | - |
 | **T07** | Slice 2 | State Management Katalog Kos Publik (Load-All) | Belum Dikerjakan | - |
 | **T08** | Slice 2 | Kolom Pencarian Teks Bebas (Nama, Area, Alamat) | Belum Dikerjakan | - |
-| **T09** | Slice 3 | Logika Penyaringan Filter pada State Provider | Belum Dikerjakan | - |
-| **T10** | Slice 3 | Komponen UI Lembar Penyaringan (FilterModal) | Belum Dikerjakan | - |
-| **T11** | Slice 3 | Layar Detail Kos (KosDetailScreen) & Kontak Copyable | Belum Dikerjakan | - |
-| **T12** | Slice 3 | Integrasi Navigasi Detail Kos dan Penanganan Kosong | Belum Dikerjakan | - |
+| **T09** | Slice 3 | Logika Penyaringan Filter pada State Provider | Selesai | feat(T09): implementasi FilterCriteria dan logika filter pada KosListProvider |
+| **T10** | Slice 3 | Komponen UI Lembar Penyaringan (FilterModal) | Selesai | feat(T10): buat FilterModal dan tombol filter dengan badge pada KosListScreen |
+| **T11** | Slice 3 | Layar Detail Kos (KosDetailScreen) & Kontak Copyable | Selesai | feat(T11): buat KosDetailScreen dan FacilityItemWidget dengan kontak selectable |
+| **T12** | Slice 3 | Integrasi Navigasi Detail Kos dan Penanganan Kosong | Selesai | feat(T12): hubungkan navigasi KosCard ke KosDetailScreen dan penanganan empty filter |
 | **T13** | Slice 4 | AuthRepository dan AuthProvider (Supabase Auth) | Belum Dikerjakan | - |
 | **T14** | Slice 4 | Layar Autentikasi Pemilik (AuthScreen: Login & Register) | Belum Dikerjakan | - |
 | **T15** | Slice 4 | Provider Kos Milik Pemilik (OwnerKosProvider) | Belum Dikerjakan | - |

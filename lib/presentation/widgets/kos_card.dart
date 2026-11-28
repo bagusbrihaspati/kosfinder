@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/models/kos_model.dart';
 
-/// Komponen UI kartu untuk menampilkan ringkasan data kos pada katalog publik.
+/// Komponen UI kartu untuk menampilkan ringkasan data kos pada katalog publik (T06).
+///
+/// Mendukung aksi interaksi ketukan [onTap] untuk navigasi menuju [KosDetailScreen] (T12).
 class KosCard extends StatelessWidget {
   final Kos kos;
   final VoidCallback? onTap;

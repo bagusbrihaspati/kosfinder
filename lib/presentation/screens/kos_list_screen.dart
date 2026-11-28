@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../../core/config/app_config.dart';
 import '../../data/repositories/kos_repository.dart';
 import '../providers/kos_list_provider.dart';
+import '../widgets/filter_modal.dart';
 import '../widgets/kos_card.dart';
 import '../widgets/search_bar_widget.dart';
+import 'kos_detail_screen.dart';
 
 /// Layar utama katalog kos publik (T07).
 ///
@@ -118,11 +120,45 @@ class _KosListViewState extends State<_KosListView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SearchBarWidget(
-                  controller: _searchController,
-                  enabled: !provider.isLoading,
-                  onChanged: (value) => provider.setSearchQuery(value),
-                  onClear: () => provider.clearSearch(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SearchBarWidget(
+                        controller: _searchController,
+                        enabled: !provider.isLoading,
+                        onChanged: (value) => provider.setSearchQuery(value),
+                        onClear: () => provider.clearSearch(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Badge(
+                      key: const Key('filter_badge'),
+                      isLabelVisible: provider.activeFiltersCount > 0,
+                      label: Text(
+                        '${provider.activeFiltersCount}',
+                        key: const Key('filter_badge_count_text'),
+                      ),
+                      child: IconButton.filledTonal(
+                        key: const Key('filter_button'),
+                        icon: const Icon(Icons.tune),
+                        tooltip: 'Filter Kos',
+                        onPressed: provider.isLoading
+                            ? null
+                            : () {
+                                FilterModal.show(
+                                  context,
+                                  initialCriteria: provider.filterCriteria,
+                                  onApply: (criteria) {
+                                    provider.setFilterCriteria(criteria);
+                                  },
+                                  onReset: () {
+                                    provider.resetFilter();
+                                  },
+                                );
+                              },
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 _buildStatusSection(theme, provider),
@@ -369,6 +405,49 @@ class _KosListViewState extends State<_KosListView> {
       );
     }
 
+    if (provider.isFilterEmpty) {
+      return Card(
+        key: const Key('filter_empty_state_card'),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            children: [
+              Icon(
+                Icons.filter_alt_off_rounded,
+                size: 44,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Tidak ada kos yang sesuai filter',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Coba sesuaikan kriteria filter atau reset seluruh filter.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const Key('reset_filter_empty_button'),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Reset Filter'),
+                onPressed: () {
+                  provider.resetFilter();
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (provider.isSearchEmpty) {
       return Card(
         key: const Key('search_empty_state_card'),
@@ -436,7 +515,12 @@ class _KosListViewState extends State<_KosListView> {
                 KosCard(
                   kos: kos,
                   onTap: () {
-                    // Navigasi detail kos akan diintegrasikan pada T12
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => KosDetailScreen(kos: kos),
+                      ),
+                    );
                   },
                 ),
                 // Compatibility element untuk pengujian widget T05
