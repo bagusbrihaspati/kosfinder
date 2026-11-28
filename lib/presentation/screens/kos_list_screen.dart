@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/config/app_config.dart';
 import '../../data/repositories/kos_repository.dart';
+import '../providers/auth_provider.dart';
 import '../providers/kos_list_provider.dart';
 import '../widgets/filter_modal.dart';
 import '../widgets/kos_card.dart';
@@ -101,6 +102,23 @@ class _KosListViewState extends State<_KosListView> {
       appBar: AppBar(
         title: const Text('KosFinder'),
         actions: [
+          IconButton(
+            key: const Key('owner_auth_action_button'),
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: 'Kelola Kos',
+            onPressed: () {
+              AuthProvider? authProvider;
+              try {
+                authProvider = Provider.of<AuthProvider>(context, listen: false);
+              } catch (_) {}
+
+              if (authProvider != null && authProvider.isAuthenticated) {
+                Navigator.pushNamed(context, '/owner-kos');
+              } else {
+                Navigator.pushNamed(context, '/auth');
+              }
+            },
+          ),
           IconButton(
             key: const Key('about_screen_action_button'),
             icon: const Icon(Icons.info_outline),

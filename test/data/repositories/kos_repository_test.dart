@@ -14,6 +14,11 @@ class FakePostgrestFilterBuilder extends Fake
   FakePostgrestFilterBuilder(this._future);
 
   @override
+  PostgrestFilterBuilder<PostgrestList> eq(String column, Object value) {
+    return this;
+  }
+
+  @override
   PostgrestTransformBuilder<PostgrestList> order(
     String column, {
     bool ascending = false,
@@ -256,6 +261,126 @@ void main() {
     test('KosRepository dapat diinisialisasi tanpa parameter client', () {
       final repo = KosRepository();
       expect(repo, isNotNull);
+    });
+
+    group('T13: getKosByOwnerId', () {
+      const ownerId = 'a1b2c3d4-1111-2222-3333-444455556666';
+
+      test('berhasil mengembalikan list Kos milik owner tertentu', () async {
+        final mockClient = MockSupabaseClient(
+          onFrom: (table) {
+            return FakeSupabaseQueryBuilder(
+              onSelect: ([columns = '*']) {
+                return FakePostgrestFilterBuilder(
+                  Future.value([sampleKosMap]),
+                );
+              },
+            );
+          },
+        );
+
+        final repository = KosRepository(client: mockClient);
+        final result = await repository.getKosByOwnerId(ownerId);
+
+        expect(result.length, equals(1));
+        expect(result.first.ownerId, equals(ownerId));
+        expect(result.first.name, equals('Kos Melati Pogung'));
+      });
+
+      test('alias getKosByOwner memanggil getKosByOwnerId dengan benar', () async {
+        final mockClient = MockSupabaseClient(
+          onFrom: (table) {
+            return FakeSupabaseQueryBuilder(
+              onSelect: ([columns = '*']) {
+                return FakePostgrestFilterBuilder(
+                  Future.value([sampleKosMap]),
+                );
+              },
+            );
+          },
+        );
+
+        final repository = KosRepository(client: mockClient);
+        final result = await repository.getKosByOwner(ownerId);
+
+        expect(result.length, equals(1));
+        expect(result.first.ownerId, equals(ownerId));
+      });
+
+      test('mengembalikan list kosong jika owner belum memiliki kos', () async {
+        final mockClient = MockSupabaseClient(
+          onFrom: (table) {
+            return FakeSupabaseQueryBuilder(
+              onSelect: ([columns = '*']) {
+                return FakePostgrestFilterBuilder(
+                  Future.value([]),
+                );
+              },
+            );
+          },
+        );
+
+        final repository = KosRepository(client: mockClient);
+        final result = await repository.getKosByOwnerId('owner-tanpa-kos');
+
+        expect(result, isEmpty);
+      });
+
+      test('melempar KosRepositoryException jika terjadi SocketException', () async {
+        final mockClient = MockSupabaseClient(
+          onFrom: (table) {
+            return FakeSupabaseQueryBuilder(
+              onSelect: ([columns = '*']) {
+                return FakePostgrestFilterBuilder(
+                  Future.error(const SocketException('Tidak ada koneksi')),
+                );
+              },
+            );
+          },
+        );
+
+        final repository = KosRepository(client: mockClient);
+
+        expect(
+          repository.getKosByOwnerId(ownerId),
+          throwsA(
+            isA<KosRepositoryException>().having(
+              (e) => e.message,
+              'message',
+              contains('Periksa koneksi internet Anda'),
+            ),
+          ),
+        );
+      });
+
+      test('melempar KosRepositoryException jika terjadi PostgrestException', () async {
+        final mockClient = MockSupabaseClient(
+          onFrom: (table) {
+            return FakeSupabaseQueryBuilder(
+              onSelect: ([columns = '*']) {
+                return FakePostgrestFilterBuilder(
+                  Future.error(
+                    const PostgrestException(message: 'Query error RLS'),
+                  ),
+                );
+              },
+            );
+          },
+        );
+
+        final repository = KosRepository(client: mockClient);
+
+        expect(
+          repository.getKosByOwnerId(ownerId),
+          throwsA(
+            isA<KosRepositoryException>().having(
+              (e) => e.message,
+              'message',
+              contains('Query error RLS'),
+            ),
+          ),
+        );
+      });
     });
   });
 }

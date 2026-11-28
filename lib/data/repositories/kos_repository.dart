@@ -58,4 +58,43 @@ class KosRepository {
       );
     }
   }
+
+  /// Mengambil seluruh data kos milik pemilik tertentu ([ownerId]) dari database Supabase.
+  ///
+  /// Mengembalikan list [Kos] yang diurutkan berdasarkan `created_at` secara descending.
+  /// Melempar [KosRepositoryException] jika terjadi kesalahan jaringan atau query database.
+  Future<List<Kos>> getKosByOwnerId(String ownerId) async {
+    try {
+      final response = await _supabase
+          .from('kos')
+          .select()
+          .eq('owner_id', ownerId)
+          .order('created_at', ascending: false);
+
+      final data = response as List<dynamic>;
+      return data
+          .map((item) => Kos.fromJson(Map<String, dynamic>.from(item as Map)))
+          .toList();
+    } on SocketException catch (e) {
+      throw KosRepositoryException(
+        'Gagal memuat data. Periksa koneksi internet Anda.',
+        e,
+      );
+    } on PostgrestException catch (e) {
+      throw KosRepositoryException(
+        'Gagal memuat data dari database: ${e.message}',
+        e,
+      );
+    } on KosRepositoryException {
+      rethrow;
+    } catch (e) {
+      throw KosRepositoryException(
+        'Gagal memuat data. Periksa koneksi internet Anda.',
+        e,
+      );
+    }
+  }
+
+  /// Alias untuk [getKosByOwnerId] untuk keselarasan dengan dokumen spesifikasi.
+  Future<List<Kos>> getKosByOwner(String ownerId) => getKosByOwnerId(ownerId);
 }
