@@ -16,12 +16,13 @@ class KosRepositoryException implements Exception {
 
 /// Repository untuk mengabstraksi pemanggilan query data kos ke backend Supabase.
 class KosRepository {
-  final SupabaseClient? _client;
+  /// Klien Supabase opsional (digunakan untuk pengujian atau custom instance).
+  final SupabaseClient? client;
 
   /// Inisialisasi [KosRepository] dengan [SupabaseClient] opsional untuk pengujian.
-  KosRepository({SupabaseClient? client}) : _client = client;
+  KosRepository({this.client});
 
-  SupabaseClient get _supabase => _client ?? Supabase.instance.client;
+  SupabaseClient get _supabase => client ?? Supabase.instance.client;
 
   /// Mengambil seluruh data kos dari tabel `kos` di database Supabase (load-all).
   ///

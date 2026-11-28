@@ -48,16 +48,15 @@ class FakePostgrestFilterBuilder extends Fake
 /// Fake builder untuk menyimulasikan `SupabaseQueryBuilder`.
 class FakeSupabaseQueryBuilder extends Fake implements SupabaseQueryBuilder {
   final PostgrestFilterBuilder<PostgrestList> Function([String columns])?
-      _onSelect;
+      onSelect;
 
-  FakeSupabaseQueryBuilder({
-    PostgrestFilterBuilder<PostgrestList> Function([String columns])? onSelect,
-  }) : _onSelect = onSelect;
+  FakeSupabaseQueryBuilder({this.onSelect});
 
   @override
   PostgrestFilterBuilder<PostgrestList> select([String columns = '*']) {
-    if (_onSelect != null) {
-      return _onSelect!(columns);
+    final handler = onSelect;
+    if (handler != null) {
+      return handler(columns);
     }
     throw UnimplementedError('select dipanggil tanpa handler.');
   }
@@ -65,16 +64,15 @@ class FakeSupabaseQueryBuilder extends Fake implements SupabaseQueryBuilder {
 
 /// Mock client untuk menyimulasikan [SupabaseClient] pada unit test.
 class MockSupabaseClient extends Fake implements SupabaseClient {
-  final SupabaseQueryBuilder Function(String table)? _onFrom;
+  final SupabaseQueryBuilder Function(String table)? onFrom;
 
-  MockSupabaseClient({
-    SupabaseQueryBuilder Function(String table)? onFrom,
-  }) : _onFrom = onFrom;
+  MockSupabaseClient({this.onFrom});
 
   @override
   SupabaseQueryBuilder from(String table) {
-    if (_onFrom != null) {
-      return _onFrom!(table);
+    final handler = onFrom;
+    if (handler != null) {
+      return handler(table);
     }
     throw UnimplementedError('from dipanggil tanpa handler.');
   }
