@@ -582,7 +582,9 @@ void main() {
             return FakeSupabaseQueryBuilder(
               onDelete: () {
                 deleteCalled = true;
-                return FakePostgrestFilterBuilder(Future.value([]));
+                return FakePostgrestFilterBuilder(
+                  Future.value([sampleKosMap]),
+                );
               },
             );
           },
@@ -592,6 +594,33 @@ void main() {
         await repository.deleteKos('k01');
 
         expect(deleteCalled, isTrue);
+      });
+
+      test('deleteKos melempar KosRepositoryException jika hasil kembalian kosong (ditolak RLS)', () async {
+        final mockClient = MockSupabaseClient(
+          onFrom: (table) {
+            return FakeSupabaseQueryBuilder(
+              onDelete: () {
+                return FakePostgrestFilterBuilder(
+                  Future.value([]),
+                );
+              },
+            );
+          },
+        );
+
+        final repository = KosRepository(client: mockClient);
+
+        expect(
+          repository.deleteKos('k01'),
+          throwsA(
+            isA<KosRepositoryException>().having(
+              (e) => e.message,
+              'message',
+              contains('RLS'),
+            ),
+          ),
+        );
       });
 
       test('deleteKos melempar KosRepositoryException saat terjadi PostgrestException', () async {

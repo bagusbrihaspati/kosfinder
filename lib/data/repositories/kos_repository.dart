@@ -182,7 +182,14 @@ class KosRepository {
   /// Melempar [KosRepositoryException] jika terjadi masalah jaringan atau kegagalan query.
   Future<void> deleteKos(String id) async {
     try {
-      await _supabase.from('kos').delete().eq('id', id);
+      final response =
+          await _supabase.from('kos').delete().eq('id', id).select();
+      final data = response as List<dynamic>;
+      if (data.isEmpty) {
+        throw const KosRepositoryException(
+          'Gagal menghapus data kos: data tidak ditemukan atau ditolak oleh kebijakan keamanan (RLS).',
+        );
+      }
     } on SocketException catch (e) {
       throw KosRepositoryException(
         'Gagal menghapus data karena masalah jaringan.',

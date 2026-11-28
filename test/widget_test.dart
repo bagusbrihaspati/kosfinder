@@ -107,7 +107,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Supabase Belum Dikonfigurasi'), findsOneWidget);
-      expect(find.text('Belum Dikonfigurasi'), findsOneWidget);
       expect(
         find.textContaining('parameter --dart-define=SUPABASE_URL'),
         findsOneWidget,
@@ -123,12 +122,9 @@ void main() {
       await tester.pumpWidget(KosFinderApp(kosRepository: mockRepo));
       await tester.pumpAndSettle();
 
-      // Verifikasi status koneksi berhasil
-      expect(find.text('Koneksi Supabase Berhasil'), findsOneWidget);
-      expect(
-        find.textContaining('2 data kos dari database'),
-        findsOneWidget,
-      );
+      // Verifikasi kartu diagnostik T05 tidak lagi tampil pada tampilan produksi
+      expect(find.text('Koneksi Supabase Berhasil'), findsNothing);
+      expect(find.byKey(const Key('retest_connection_button')), findsNothing);
 
       // Verifikasi data kos ditampilkan
       expect(find.text('Kos Melati Pogung'), findsOneWidget);
@@ -172,9 +168,9 @@ void main() {
       await tester.pumpWidget(KosFinderApp(kosRepository: mockRepo));
       await tester.pumpAndSettle();
 
-      expect(find.text('Koneksi Supabase Berhasil'), findsOneWidget);
+      expect(find.text('Koneksi Supabase Berhasil'), findsNothing);
       expect(find.text('Belum ada kos yang terdaftar'), findsOneWidget);
-      expect(find.byKey(const Key('retest_connection_button')), findsOneWidget);
+      expect(find.byKey(const Key('retest_connection_button')), findsNothing);
     });
   });
 }

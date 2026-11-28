@@ -143,6 +143,35 @@ void main() {
       expect(appliedCriteria!.activeFiltersCount, equals(5));
     });
 
+    testWidgets(
+        'membersihkan titik/koma pemisah ribuan pada input harga maksimum dan minimum',
+        (tester) async {
+      FilterCriteria? appliedCriteria;
+
+      await tester.pumpWidget(
+        buildTestableModal(
+          onApply: (criteria) {
+            appliedCriteria = criteria;
+          },
+        ),
+      );
+
+      // Isi harga dengan pemisah ribuan (titik)
+      await tester.enterText(
+          find.byKey(const Key('filter_min_price_field')), '500.000');
+      await tester.enterText(
+          find.byKey(const Key('filter_max_price_field')), '1.500.000');
+      await tester.pump();
+
+      // Tekan tombol Terapkan Filter
+      await tester.tap(find.byKey(const Key('apply_filter_button')));
+      await tester.pumpAndSettle();
+
+      expect(appliedCriteria, isNotNull);
+      expect(appliedCriteria!.minPrice, equals(500000));
+      expect(appliedCriteria!.maxPrice, equals(1500000));
+    });
+
     testWidgets('tombol reset mereset seluruh isian form modal ke nilai default',
         (tester) async {
       bool resetCalled = false;

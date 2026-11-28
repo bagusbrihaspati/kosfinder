@@ -50,14 +50,13 @@ class FacilityItemWidget extends StatelessWidget {
             color: iconColor,
           ),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: textColor,
-                fontWeight: isAvailable ? FontWeight.w600 : FontWeight.normal,
-                decoration: isAvailable ? null : TextDecoration.lineThrough,
-              ),
+          Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: textColor,
+              fontWeight: isAvailable ? FontWeight.w600 : FontWeight.normal,
+              decoration: isAvailable ? null : TextDecoration.lineThrough,
             ),
           ),
           const SizedBox(width: 4),

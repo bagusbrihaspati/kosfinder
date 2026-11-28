@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/kos_repository.dart';
 import 'presentation/providers/auth_provider.dart';
+import 'presentation/providers/kos_list_provider.dart';
 import 'presentation/providers/owner_kos_provider.dart';
 import 'presentation/screens/about_screen.dart';
 import 'presentation/screens/auth_screen.dart';
@@ -62,6 +63,9 @@ class KosFinderApp extends StatelessWidget {
           ),
         ChangeNotifierProvider<OwnerKosProvider>(
           create: (_) => OwnerKosProvider(repository: effectiveKosRepo),
+        ),
+        ChangeNotifierProvider<KosListProvider>(
+          create: (_) => KosListProvider(repository: effectiveKosRepo),
         ),
       ],
       child: MaterialApp(

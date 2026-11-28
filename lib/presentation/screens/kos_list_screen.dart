@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
 import '../../data/repositories/kos_repository.dart';
 import '../providers/auth_provider.dart';
 import '../providers/kos_list_provider.dart';
@@ -179,10 +178,6 @@ class _KosListViewState extends State<_KosListView> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _buildStatusSection(theme, provider),
-                const SizedBox(height: 16),
-                _buildConfigInfoCard(theme),
-                const SizedBox(height: 16),
                 _buildContentSection(theme, provider),
               ],
             ),
@@ -192,32 +187,32 @@ class _KosListViewState extends State<_KosListView> {
     );
   }
 
-  Widget _buildStatusSection(ThemeData theme, KosListProvider provider) {
+  Widget _buildContentSection(ThemeData theme, KosListProvider provider) {
     if (provider.isLoading) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                'Menguji koneksi ke Supabase...',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32.0),
+        child: Center(
+          child: CircularProgressIndicator(
+            key: Key('kos_list_loading_indicator'),
           ),
         ),
       );
     }
 
-    if (provider.isLoaded || provider.isEmpty) {
+    if (provider.isError) {
+      final isNotConfigured =
+          provider.errorMessage?.contains('belum terkonfigurasi') ?? false;
+
       return Card(
-        color: Colors.green.shade50,
+        color: isNotConfigured
+            ? Colors.amber.shade50
+            : theme.colorScheme.errorContainer,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: Colors.green.shade300),
+          side: BorderSide(
+            color: isNotConfigured
+                ? Colors.amber.shade300
+                : theme.colorScheme.error,
+          ),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
@@ -228,16 +223,24 @@ class _KosListViewState extends State<_KosListView> {
               Row(
                 children: [
                   Icon(
-                    Icons.check_circle_rounded,
-                    color: Colors.green.shade700,
+                    isNotConfigured
+                        ? Icons.warning_amber_rounded
+                        : Icons.error_outline_rounded,
+                    color: isNotConfigured
+                        ? Colors.amber.shade900
+                        : theme.colorScheme.onErrorContainer,
                     size: 28,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Koneksi Supabase Berhasil',
+                      isNotConfigured
+                          ? 'Supabase Belum Dikonfigurasi'
+                          : 'Koneksi Gagal',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.green.shade900,
+                        color: isNotConfigured
+                            ? Colors.amber.shade900
+                            : theme.colorScheme.onErrorContainer,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -246,17 +249,20 @@ class _KosListViewState extends State<_KosListView> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Berhasil terhubung ke Supabase. Ditemukan ${provider.allKos.length} data kos dari database.',
+                provider.errorMessage ??
+                    'Gagal memuat data. Periksa koneksi internet Anda.',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.green.shade800,
+                  color: isNotConfigured
+                      ? Colors.amber.shade900
+                      : theme.colorScheme.onErrorContainer,
                 ),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('retest_connection_button'),
+              ElevatedButton.icon(
+                key: const Key('retry_connection_button'),
                 icon: const Icon(Icons.refresh, size: 18),
-                label: const Text('Uji Ulang Koneksi'),
-                onPressed: () => provider.fetchAllKos(),
+                label: const Text('Coba Lagi'),
+                onPressed: () => provider.retry(),
               ),
             ],
           ),
@@ -264,130 +270,7 @@ class _KosListViewState extends State<_KosListView> {
       );
     }
 
-    final isNotConfigured =
-        provider.errorMessage?.contains('belum terkonfigurasi') ?? false;
-
-    return Card(
-      color: isNotConfigured ? Colors.amber.shade50 : theme.colorScheme.errorContainer,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: isNotConfigured ? Colors.amber.shade300 : theme.colorScheme.error,
-        ),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  isNotConfigured ? Icons.warning_amber_rounded : Icons.error_outline_rounded,
-                  color: isNotConfigured ? Colors.amber.shade900 : theme.colorScheme.onErrorContainer,
-                  size: 28,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    isNotConfigured ? 'Supabase Belum Dikonfigurasi' : 'Koneksi Gagal',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: isNotConfigured
-                          ? Colors.amber.shade900
-                          : theme.colorScheme.onErrorContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              provider.errorMessage ?? 'Terjadi kesalahan saat menguji koneksi.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: isNotConfigured
-                    ? Colors.amber.shade900
-                    : theme.colorScheme.onErrorContainer,
-              ),
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton.icon(
-              key: const Key('retry_connection_button'),
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Coba Lagi'),
-              onPressed: () => provider.retry(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildConfigInfoCard(ThemeData theme) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Informasi Konfigurasi Lingkungan',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Status Konfigurasi',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  AppConfig.isConfigured ? 'Terkonfigurasi' : 'Belum Dikonfigurasi',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppConfig.isConfigured ? Colors.green : Colors.orange,
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Supabase URL',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    AppConfig.supabaseUrl.isNotEmpty
-                        ? AppConfig.supabaseUrl
-                        : '(Belum disetel)',
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContentSection(ThemeData theme, KosListProvider provider) {
-    if (provider.isError || provider.isLoading || provider.isInitial) {
+    if (provider.isInitial) {
       return const SizedBox.shrink();
     }
 

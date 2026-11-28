@@ -106,8 +106,13 @@ class _FilterModalState extends State<FilterModal> {
     final minPriceText = _minPriceController.text.trim();
     final maxPriceText = _maxPriceController.text.trim();
 
-    final minPrice = minPriceText.isNotEmpty ? int.tryParse(minPriceText) : null;
-    final maxPrice = maxPriceText.isNotEmpty ? int.tryParse(maxPriceText) : null;
+    final minPriceCleaned = minPriceText.replaceAll(RegExp(r'[^0-9]'), '');
+    final maxPriceCleaned = maxPriceText.replaceAll(RegExp(r'[^0-9]'), '');
+
+    final minPrice =
+        minPriceCleaned.isNotEmpty ? int.tryParse(minPriceCleaned) : null;
+    final maxPrice =
+        maxPriceCleaned.isNotEmpty ? int.tryParse(maxPriceCleaned) : null;
 
     final criteria = FilterCriteria(
       type: _selectedType == 'semua' ? null : _selectedType,

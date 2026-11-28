@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/kos_model.dart';
 import '../../data/repositories/kos_repository.dart';
 import '../providers/auth_provider.dart';
+import '../providers/kos_list_provider.dart';
 import '../providers/owner_kos_provider.dart';
 import '../widgets/kos_card.dart';
 import 'kos_detail_screen.dart';
@@ -125,8 +126,8 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
     Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
   }
 
-  void _navigateToCreate(OwnerKosProvider provider, String userId) {
-    Navigator.push(
+  Future<void> _navigateToCreate(OwnerKosProvider provider, String userId) async {
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => KosFormScreen(
@@ -136,10 +137,16 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
         ),
       ),
     );
+
+    if (result == true && mounted) {
+      try {
+        context.read<KosListProvider>().fetchAllKos();
+      } catch (_) {}
+    }
   }
 
-  void _navigateToEdit(Kos kos, OwnerKosProvider provider, String userId) {
-    Navigator.push(
+  Future<void> _navigateToEdit(Kos kos, OwnerKosProvider provider, String userId) async {
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => KosFormScreen(
@@ -150,6 +157,12 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
         ),
       ),
     );
+
+    if (result == true && mounted) {
+      try {
+        context.read<KosListProvider>().fetchAllKos();
+      } catch (_) {}
+    }
   }
 
   Future<void> _confirmDelete(Kos kos, OwnerKosProvider provider) async {
@@ -184,6 +197,9 @@ class _OwnerKosListViewState extends State<_OwnerKosListView> {
       if (!mounted) return;
 
       if (success) {
+        try {
+          context.read<KosListProvider>().fetchAllKos();
+        } catch (_) {}
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Kos "${kos.name}" berhasil dihapus.'),
