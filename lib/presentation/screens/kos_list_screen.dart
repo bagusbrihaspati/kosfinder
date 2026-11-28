@@ -5,6 +5,7 @@ import '../../core/config/app_config.dart';
 import '../../data/repositories/kos_repository.dart';
 import '../providers/kos_list_provider.dart';
 import '../widgets/kos_card.dart';
+import '../widgets/search_bar_widget.dart';
 
 /// Layar utama katalog kos publik (T07).
 ///
@@ -62,9 +63,12 @@ class _KosListView extends StatefulWidget {
 }
 
 class _KosListViewState extends State<_KosListView> {
+  late final TextEditingController _searchController;
+
   @override
   void initState() {
     super.initState();
+    _searchController = TextEditingController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = Provider.of<KosListProvider>(context, listen: false);
       if (provider.isInitial) {
@@ -74,9 +78,22 @@ class _KosListViewState extends State<_KosListView> {
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final provider = context.watch<KosListProvider>();
+
+    if (_searchController.text != provider.searchQuery) {
+      _searchController.value = TextEditingValue(
+        text: provider.searchQuery,
+        selection: TextSelection.collapsed(offset: provider.searchQuery.length),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -101,6 +118,13 @@ class _KosListViewState extends State<_KosListView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                SearchBarWidget(
+                  controller: _searchController,
+                  enabled: !provider.isLoading,
+                  onChanged: (value) => provider.setSearchQuery(value),
+                  onClear: () => provider.clearSearch(),
+                ),
+                const SizedBox(height: 16),
                 _buildStatusSection(theme, provider),
                 const SizedBox(height: 16),
                 _buildConfigInfoCard(theme),
@@ -168,7 +192,7 @@ class _KosListViewState extends State<_KosListView> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Berhasil terhubung ke Supabase. Ditemukan ${provider.kosList.length} data kos dari database.',
+                'Berhasil terhubung ke Supabase. Ditemukan ${provider.allKos.length} data kos dari database.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.green.shade800,
                 ),
@@ -338,6 +362,50 @@ class _KosListViewState extends State<_KosListView> {
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (provider.isSearchEmpty) {
+      return Card(
+        key: const Key('search_empty_state_card'),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            children: [
+              Icon(
+                Icons.search_off_rounded,
+                size: 44,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Tidak ada kos yang cocok dengan pencarian Anda',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Coba gunakan kata kunci pencarian lain atau hapus pencarian.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const Key('reset_search_button'),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Reset Pencarian'),
+                onPressed: () {
+                  _searchController.clear();
+                  provider.clearSearch();
+                },
               ),
             ],
           ),

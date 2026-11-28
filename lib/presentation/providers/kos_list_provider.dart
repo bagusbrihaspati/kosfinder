@@ -40,12 +40,40 @@ class KosListProvider extends ChangeNotifier {
   KosListStatus _status = KosListStatus.initial;
   List<Kos> _kosList = [];
   String? _errorMessage;
+  String _searchQuery = '';
 
   /// Status state katalog saat ini.
   KosListStatus get status => _status;
 
-  /// Daftar seluruh kos yang dimuat dari database.
-  List<Kos> get kosList => List.unmodifiable(_kosList);
+  /// Kata kunci pencarian teks bebas saat ini.
+  String get searchQuery => _searchQuery;
+
+  /// True jika sedang ada kata kunci pencarian aktif.
+  bool get isSearching => _searchQuery.trim().isNotEmpty;
+
+  /// Seluruh data kos asli yang dimuat dari database tanpa filter pencarian.
+  List<Kos> get allKos => List.unmodifiable(_kosList);
+
+  /// Daftar kos yang ditampilkan setelah pencocokan teks bebas (T08).
+  ///
+  /// Melakukan pencocokan case-insensitive terhadap [name], [area], dan [address].
+  List<Kos> get kosList {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) {
+      return List.unmodifiable(_kosList);
+    }
+    return List.unmodifiable(
+      _kosList.where((kos) {
+        final matchesName = kos.name.toLowerCase().contains(query);
+        final matchesArea = kos.area.toLowerCase().contains(query);
+        final matchesAddress = kos.address.toLowerCase().contains(query);
+        return matchesName || matchesArea || matchesAddress;
+      }),
+    );
+  }
+
+  /// True jika proses pencarian aktif namun tidak ada data yang cocok (T08 / US02-AC2).
+  bool get isSearchEmpty => isLoaded && isSearching && kosList.isEmpty;
 
   /// Pesan kesalahan jika terjadi kegagalan pengambilan data.
   String? get errorMessage => _errorMessage;
@@ -111,6 +139,22 @@ class KosListProvider extends ChangeNotifier {
       _errorMessage = 'Gagal memuat data. Periksa koneksi internet Anda.';
       _kosList = [];
     } finally {
+      notifyListeners();
+    }
+  }
+
+  /// Mengatur kata kunci pencarian teks bebas (case-insensitive) (T08).
+  void setSearchQuery(String query) {
+    if (_searchQuery != query) {
+      _searchQuery = query;
+      notifyListeners();
+    }
+  }
+
+  /// Menghapus kata kunci pencarian / reset pencarian (T08).
+  void clearSearch() {
+    if (_searchQuery.isNotEmpty) {
+      _searchQuery = '';
       notifyListeners();
     }
   }
