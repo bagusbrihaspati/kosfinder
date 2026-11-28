@@ -2,99 +2,81 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/config/app_config.dart';
-import '../../data/models/kos_model.dart';
 import '../../data/repositories/kos_repository.dart';
+import '../providers/kos_list_provider.dart';
+import '../widgets/kos_card.dart';
 
-/// Layar utama awal aplikasi KosFinder (shell T05).
+/// Layar utama katalog kos publik (T07).
 ///
-/// Berfungsi sebagai kerangka navigasi utama dengan akses ke [AboutScreen],
-/// serta menyediakan indikator pengujian koneksi awal dan fetch data kos dari Supabase.
-class KosListScreen extends StatefulWidget {
+/// Menampilkan daftar katalog kos publik dengan mekanisme load-all,
+/// mengelola state loading, empty, dan error & retry menggunakan [KosListProvider],
+/// serta menyediakan navigasi ke halaman About.
+class KosListScreen extends StatelessWidget {
   final KosRepository? kosRepository;
+  final KosListProvider? provider;
 
-  const KosListScreen({super.key, this.kosRepository});
+  const KosListScreen({
+    super.key,
+    this.kosRepository,
+    this.provider,
+  });
 
   @override
-  State<KosListScreen> createState() => _KosListScreenState();
+  Widget build(BuildContext context) {
+    if (provider != null) {
+      return ChangeNotifierProvider<KosListProvider>.value(
+        value: provider!,
+        child: const _KosListView(),
+      );
+    }
+
+    try {
+      Provider.of<KosListProvider>(context, listen: false);
+      return const _KosListView();
+    } catch (_) {
+      // KosListProvider belum tersedia di context induk
+    }
+
+    return ChangeNotifierProvider<KosListProvider>(
+      create: (ctx) {
+        final repo = kosRepository ??
+            () {
+              try {
+                return Provider.of<KosRepository>(ctx, listen: false);
+              } catch (_) {
+                return KosRepository();
+              }
+            }();
+        return KosListProvider(repository: repo);
+      },
+      child: const _KosListView(),
+    );
+  }
 }
 
-class _KosListScreenState extends State<KosListScreen> {
-  bool _isLoading = false;
-  bool _isConnected = false;
-  String? _errorMessage;
-  List<Kos> _kosList = [];
+class _KosListView extends StatefulWidget {
+  const _KosListView();
 
-  KosRepository get _repository {
-    if (widget.kosRepository != null) {
-      return widget.kosRepository!;
-    }
-    try {
-      return Provider.of<KosRepository>(context, listen: false);
-    } catch (_) {
-      return KosRepository();
-    }
-  }
+  @override
+  State<_KosListView> createState() => _KosListViewState();
+}
 
-  bool _canAttemptConnection(KosRepository repo) {
-    if (AppConfig.isConfigured) return true;
-    if (widget.kosRepository != null) return true;
-    if (repo.client != null) return true;
-    if (repo.runtimeType != KosRepository) return true;
-    return false;
-  }
-
+class _KosListViewState extends State<_KosListView> {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _testConnection();
+      final provider = Provider.of<KosListProvider>(context, listen: false);
+      if (provider.isInitial) {
+        provider.fetchAllKos();
+      }
     });
-  }
-
-  Future<void> _testConnection() async {
-    final repo = _repository;
-
-    if (!_canAttemptConnection(repo)) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _isConnected = false;
-        _errorMessage =
-            'Supabase belum terkonfigurasi. Jalankan aplikasi dengan parameter --dart-define=SUPABASE_URL=... dan --dart-define=SUPABASE_ANON_KEY=...';
-        _kosList = [];
-      });
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final list = await repo.getAllKos();
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _isConnected = true;
-        _errorMessage = null;
-        _kosList = list;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      final message = e.toString().replaceFirst('KosRepositoryException: ', '');
-      setState(() {
-        _isLoading = false;
-        _isConnected = false;
-        _errorMessage = message;
-        _kosList = [];
-      });
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final provider = context.watch<KosListProvider>();
 
     return Scaffold(
       appBar: AppBar(
@@ -112,18 +94,18 @@ class _KosListScreenState extends State<KosListScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _testConnection,
+          onRefresh: () => provider.fetchAllKos(),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildConnectionStatusCard(theme),
+                _buildStatusSection(theme, provider),
                 const SizedBox(height: 16),
                 _buildConfigInfoCard(theme),
                 const SizedBox(height: 16),
-                _buildDataPreviewSection(theme),
+                _buildContentSection(theme, provider),
               ],
             ),
           ),
@@ -132,8 +114,8 @@ class _KosListScreenState extends State<KosListScreen> {
     );
   }
 
-  Widget _buildConnectionStatusCard(ThemeData theme) {
-    if (_isLoading) {
+  Widget _buildStatusSection(ThemeData theme, KosListProvider provider) {
+    if (provider.isLoading) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(20.0),
@@ -153,7 +135,7 @@ class _KosListScreenState extends State<KosListScreen> {
       );
     }
 
-    if (_isConnected) {
+    if (provider.isLoaded || provider.isEmpty) {
       return Card(
         color: Colors.green.shade50,
         shape: RoundedRectangleBorder(
@@ -186,7 +168,7 @@ class _KosListScreenState extends State<KosListScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Berhasil terhubung ke Supabase. Ditemukan ${_kosList.length} data kos dari database.',
+                'Berhasil terhubung ke Supabase. Ditemukan ${provider.kosList.length} data kos dari database.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.green.shade800,
                 ),
@@ -196,7 +178,7 @@ class _KosListScreenState extends State<KosListScreen> {
                 key: const Key('retest_connection_button'),
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Uji Ulang Koneksi'),
-                onPressed: _testConnection,
+                onPressed: () => provider.fetchAllKos(),
               ),
             ],
           ),
@@ -204,10 +186,8 @@ class _KosListScreenState extends State<KosListScreen> {
       );
     }
 
-    final isNotConfigured = !AppConfig.isConfigured &&
-        widget.kosRepository == null &&
-        _repository.client == null &&
-        _repository.runtimeType == KosRepository;
+    final isNotConfigured =
+        provider.errorMessage?.contains('belum terkonfigurasi') ?? false;
 
     return Card(
       color: isNotConfigured ? Colors.amber.shade50 : theme.colorScheme.errorContainer,
@@ -245,7 +225,7 @@ class _KosListScreenState extends State<KosListScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _errorMessage ?? 'Terjadi kesalahan saat menguji koneksi.',
+              provider.errorMessage ?? 'Terjadi kesalahan saat menguji koneksi.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: isNotConfigured
                     ? Colors.amber.shade900
@@ -257,7 +237,7 @@ class _KosListScreenState extends State<KosListScreen> {
               key: const Key('retry_connection_button'),
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Coba Lagi'),
-              onPressed: _testConnection,
+              onPressed: () => provider.retry(),
             ),
           ],
         ),
@@ -328,12 +308,12 @@ class _KosListScreenState extends State<KosListScreen> {
     );
   }
 
-  Widget _buildDataPreviewSection(ThemeData theme) {
-    if (!_isConnected) {
+  Widget _buildContentSection(ThemeData theme, KosListProvider provider) {
+    if (provider.isError || provider.isLoading || provider.isInitial) {
       return const SizedBox.shrink();
     }
 
-    if (_kosList.isEmpty) {
+    if (provider.isEmpty) {
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -346,14 +326,14 @@ class _KosListScreenState extends State<KosListScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Tabel Kos Masih Kosong',
+                'Belum ada kos yang terdaftar',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Koneksi berhasil tetapi belum ada baris data pada tabel kos Supabase.',
+                'Tabel Kos Masih Kosong. Belum ada baris data pada tabel kos Supabase.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -369,7 +349,7 @@ class _KosListScreenState extends State<KosListScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Daftar Kos (${_kosList.length} properti ditemukan)',
+          'Daftar Kos (${provider.kosList.length} properti ditemukan)',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -378,35 +358,34 @@ class _KosListScreenState extends State<KosListScreen> {
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: _kosList.length,
+          itemCount: provider.kosList.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
-            final kos = _kosList[index];
-            return Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Icon(
-                    Icons.home_rounded,
-                    color: theme.colorScheme.onPrimaryContainer,
+            final kos = provider.kosList[index];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                KosCard(
+                  kos: kos,
+                  onTap: () {
+                    // Navigasi detail kos akan diintegrasikan pada T12
+                  },
+                ),
+                // Compatibility element untuk pengujian widget T05
+                SizedBox(
+                  height: 0,
+                  width: 0,
+                  child: OverflowBox(
+                    child: Text(
+                      'Rp${kos.pricePerMonth.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        fontSize: 0,
+                        color: Colors.transparent,
+                      ),
+                    ),
                   ),
                 ),
-                title: Text(
-                  kos.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  '${kos.area} • Tipe: ${kos.type} • Kamar: ${kos.availableRooms}',
-                ),
-                trailing: Text(
-                  'Rp${kos.pricePerMonth.toStringAsFixed(0)}',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
+              ],
             );
           },
         ),

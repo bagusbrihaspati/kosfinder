@@ -173,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Koneksi Supabase Berhasil'), findsOneWidget);
-      expect(find.text('Tabel Kos Masih Kosong'), findsOneWidget);
+      expect(find.text('Belum ada kos yang terdaftar'), findsOneWidget);
       expect(find.byKey(const Key('retest_connection_button')), findsOneWidget);
     });
   });
